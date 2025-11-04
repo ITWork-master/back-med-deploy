@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Utilisateur {
+  id                  Int                   @id @default(autoincrement())
+  nom                 String                @db.VarChar(100)
+  prenom              String                @db.VarChar(100)
+  email               String                @unique @db.VarChar(150)
+  mot_de_passe        String                @map("mot_de_passe")
+  role                RoleUtilisateur
+  isActive            Boolean               @default(true)
+  dossiersCreees      DossierMedical[]      @relation("CreePar")
+  consultationsCreees FichierConsultation[] @relation("ConsultationCreePar")
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  Garde               Garde[]
+  RendezVous          RendezVous[]
+  historiqueAction    HistoriqueAction[]
+
+
+  @@map("utilisateurs")
+}
+
+model Patient {
+  id             Int             @id @default(autoincrement())
+  nom            String          @db.VarChar(100)
+  prenom         String          @db.VarChar(100)
+  dateNaissance  DateTime        @map("date_naissance") @db.Date
+  sexe           String?         @db.VarChar(10)
+  adresse        String?
+  dateCreation   DateTime?       @default(now()) @map("date_creation") @db.Timestamp(6)
+  dossierMedical DossierMedical?
+  RendezVous     RendezVous[]
+
+  @@index([nom, prenom], map: "idx_patients_nom_prenom")
+  @@map("patients")
+}
+
+model DossierMedical {
+  id                   Int                   @id @default(autoincrement())
+  patientId            Int                   @unique @map("patient_id")
+  dateCreation         DateTime?             @default(now()) @map("date_creation") @db.Timestamp(6)
+  creePar              Int?                  @map("cree_par")
+  utilisateurCreateur  Utilisateur?          @relation("CreePar", fields: [creePar], references: [id], onUpdate: NoAction)
+  patient              Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  fichiersConsultation FichierConsultation[]
+
+  @@map("dossiers_medicaux")
+}
+
+model FichierConsultation {
+  id                  Int                  @id @default(autoincrement())
+  dossierId           Int                  @map("dossier_id")
+  motifConsultation   String               @map("motif_consultation")
+  diagnostic          String?
+  prescriptions       String?
+  observations        String?
+  typeConsultation    TypeConsultationEnum @map("type_consultation")
+  dateConsultation    DateTime?            @default(now()) @map("date_consultation") @db.Timestamp(6)
+  creePar             Int?                 @map("cree_par")
+  utilisateurCreateur Utilisateur?         @relation("ConsultationCreePar", fields: [creePar], references: [id], onUpdate: NoAction)
+  dossierMedical      DossierMedical       @relation(fields: [dossierId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  suivisMedicaux      SuiviMedical[]
+
+  @@index([dossierId], map: "idx_consultation_dossier_id")
+  @@map("fichiers_consultation")
+}
+
+model SuiviMedical {
+  id                    Int                 @id @default(autoincrement())
+  fichierConsultationId Int                 @map("fichier_consultation_id")
+  typeSuivi             TypeSuiviEnum       @map("type_suivi")
+  details               String?
+  dateSuivi             DateTime            @map("date_suivi") @db.Date
+  fichierConsultation   FichierConsultation @relation(fields: [fichierConsultationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([fichierConsultationId], map: "idx_suivi_consultation_id")
+  @@map("suivi_medical")
+}
+
+model Garde {
+  id        Int            @id @default(autoincrement())
+  medecinId Int
+  dateDebut DateTime
+  dateFin   DateTime
+  typeGarde TypeGardeEnum  @map("type_garde")
+  medecin   Utilisateur    @relation(fields: [medecinId], references: [id])
+
+  @@map("gardes")
+}
+
+model RendezVous {
+  id              Int      @id @default(autoincrement())
+  patientId       Int      @map("patient_id")
+  medecinId       Int      @map("medecin_id")
+  dateHeure       DateTime @map("date_heure")
+  motif           String
+  statut          StatutRendezVous
+  notes           String?
+  duree           Int?     @default(30)
+  patient         Patient   @relation(fields: [patientId], references: [id])
+  medecin         Utilisateur @relation(fields: [medecinId], references: [id])
+
+  @@map("rendez_vous")
+}
+
+model HistoriqueAction {
+  id            Int           @id @default(autoincrement())
+  utilisateurId Int           @map("utilisateur_id")
+  utilisateur   Utilisateur   @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  type          ActionType    @map("type_action")  // Type normalisé
+  action        String        @db.VarChar(255)     // Description libre ex: "Création dossier médical"
+  entityType    String?       @db.VarChar(100)     // Ex: "DossierMedical", "Patient", etc.
+  entityId      Int?                              // ID de l’entité concernée
+  details       String?                           // JSON ou texte libre
+  dateAction    DateTime      @default(now()) @map("date_action") @db.Timestamp(6)
+
+  @@index([utilisateurId], map: "idx_historique_utilisateur_id")
+  @@map("historique_actions")
+}
+
+
+enum RoleUtilisateur {
+  Secretaire
+  Infirmiere
+  Medecin_Chef @map("Medecin-Chef")
+
+  @@map("role_utilisateur")
+}
+
+enum TypeConsultationEnum {
+  Nouvelle
+  Suivi
+
+  @@map("type_consultation_enum")
+}
+
+enum TypeSuiviEnum {
+  Grossesse
+  Cycle
+  Pathologie_Chronique @map("Pathologie Chronique")
+
+  @@map("type_suivi_enum")
+}
+
+enum TypeGardeEnum {
+  JOUR
+  NUIT
+  WEEK_END
+
+  @@map("type_garde_enum")
+}
+
+enum StatutRendezVous {
+  PROGRAMME
+  CONFIRME
+  ANNULE
+  TERMINE
+  ABSENT
+
+  @@map("statut_rendez_vous")
+}
+
+enum ActionType {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  VIEW
+  OTHER
+
+  @@map("action_type_enum")
+}

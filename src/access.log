@@ -1,0 +1,9 @@
+GET / 404 139 - 4.994 ms | IP: ::1 | Date: 2025-08-22T12:55:38.571Z
+GET /api/reports?type=monthly%0A 404 150 - 2.344 ms | IP: ::1 | Date: 2025-08-28T20:58:47.143Z
+GET /api/generate?type=mensuel%0A 404 151 - 0.309 ms | IP: ::1 | Date: 2025-08-28T20:59:07.302Z
+POST /api/rendezvous/create 404 161 - 1.316 ms | IP: ::1 | Date: 2025-08-29T21:48:44.429Z
+POST /api/rendezvous/create 404 161 - 1.716 ms | IP: ::1 | Date: 2025-08-29T21:49:23.819Z
+POST /api/rendezvous/create 404 161 - 0.186 ms | IP: ::1 | Date: 2025-08-29T21:50:17.771Z
+POST /api/rendezvous/create 404 161 - 0.165 ms | IP: ::1 | Date: 2025-08-29T21:50:25.563Z
+GET /api/actions 404 150 - 5.244 ms | IP: ::ffff:127.0.0.1 | Date: 2025-10-18T05:22:07.992Z
+GET /api/reports/download/undefined 404 169 - 3.040 ms | IP: ::ffff:127.0.0.1 | Date: 2025-10-19T06:27:47.160Z
